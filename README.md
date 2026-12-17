@@ -2,19 +2,19 @@
 
 Interactive and scripted analysis of excitation-dependent photoluminescence (PL) 
 in nominally undoped GdScO₃ single crystals that contain trace (1–2 ppm) Eu³⁺, comparing two crystal samples 
-(Crystal A — Amazon, Crystal B — Bharat).
+(Crystal A: Amazon, Crystal B: Bharat).
 
 ## Contents
 
 | File | Description |
 |---|---|
-| `Amazon vs Bharat_PL.html` | Interactive Plotly visualization — open in any browser |
+| `Amazon vs Bharat_PL.html` | Interactive Plotly visualization; open it in any browser |
 | `Amazon vs Bharat_PL.py` | Python script for stacked PL plots with draggable excitation/emission lines |
 
 ## Live Interactive Plot
 
 [Open the interactive PL viewer](https://shadi-mirmohammadi.github.io/gso-pl-analysis/Amazon%20vs%20Bharat_PL.html)
-No installation needed — runs directly in your browser.
+No installation needed; it runs in your browser.
 
 ## Science
 
@@ -44,7 +44,7 @@ python "Amazon vs Bharat_PL.py"
 ```
 
 Drag the red dashed line on the transmission panel to select an excitation 
-wavelength — the corresponding PL spectrum highlights automatically.
+wavelength, and the PL spectrum excited there is highlighted.
 Line positions are saved between sessions.
 
 ## Author
