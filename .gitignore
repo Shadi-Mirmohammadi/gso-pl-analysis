@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+
+# written by make_example.py
+example/
+
+# measured data stays out of the repository
+*.xlsx
