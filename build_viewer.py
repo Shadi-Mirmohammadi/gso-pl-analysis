@@ -31,10 +31,13 @@ STACK_OFFSET = 500          # counts between neighbouring curves
 DEFAULT_SAMPLE = "Amazon"   # for files named only by wavelength, such as "260 nm.xlsx"
 
 # Labels and text of the GdScO3 page. Other samples keep their names and get a neutral title.
-LABELS = {"Amazon": "Crystal A (Amazon)", "Bharat": "Crystal B (Bharat)"}
+LABELS = {"Amazon": "Crystal A", "Bharat": "Crystal B"}
 TITLE = "GdScO₃ photoluminescence viewer"
 ABOUT = ("Two nominally undoped GdScO₃ crystals emit red light under deep-UV excitation. "
-         "The light comes from europium present at only 1 to 2 ppm.")
+         "The red lines come from europium present at only 1 to 2 ppm. At the 250 nm setting the strongest "
+         "line of both crystals is at 491 nm, and at 266.6 nm it is the europium line at 590 nm. The upper plot "
+         "is the transmission of Crystal A. The excitation wavelengths are laser settings. The real values are "
+         "0.4 to 3 nm shorter, so the laser peaks lie to the left of the dotted lines.")
 START = (266.6, 612)        # nm, first position of the red and of the black line
 
 
@@ -55,9 +58,13 @@ def parse_name(stem):
 
 
 def read_columns(path, header_rows):
-    """The first two columns of an Excel file: wavelength (nm) and signal."""
+    """The first two columns of an Excel file, sorted by wavelength: wavelength (nm) and signal."""
     table = pd.read_excel(path, header=None, skiprows=header_rows)
-    return table[0].to_numpy(float), table[1].to_numpy(float)
+    try:
+        table = table[[0, 1]].astype(float).dropna().sort_values(0)
+    except ValueError as error:
+        raise SystemExit(f"{path.name}: {error}. Expected {header_rows} header lines, then numbers.")
+    return table[0].to_numpy(), table[1].to_numpy()
 
 
 def subtract_dark(nm, counts, dark_nm, dark_counts):
@@ -96,7 +103,11 @@ def load_folder(folder):
         counts = subtract_dark(nm, counts, dark_nm, dark_counts)
         inside = (nm >= PL_RANGE[0]) & (nm <= PL_RANGE[1])
         if not counts[inside].any():
-            print(f"Warning: {path.name} is zero everywhere after dark subtraction")
+            print(f"Skipped {path.name}: zero everywhere after dark subtraction")
+            continue
+        if any((s["sample"], s["excitation"]) == (sample, excitation) for s in spectra):
+            print(f"Skipped {path.name}: {sample} at {excitation:g} nm is there already")
+            continue
         axis = np.round(nm[inside], 2).tolist()
         if axis not in axes:    # spectra with the same wavelength axis share it
             axes.append(axis)
@@ -256,7 +267,7 @@ Plotly.newPlot(plDiv, [
   ...D.samples.map((s, i) => ({x: [], y: [], ...curve(COLORS[i % COLORS.length], 2)}))    // the highlighted ones
 ], {
   font, margin, dragmode: touch ? false : 'zoom',
-  xaxis: {title: title('Emission wavelength (nm)'), range: D.pl_range},
+  xaxis: {title: title('Emission wavelength (nm)'), range: [...D.pl_range]},    // a copy, because Plotly changes it when zooming
   yaxis: {title: title(`PL intensity (counts, offset ${D.stack_offset} per curve)`), range: [0, 1.04 * highest]}
 }, {responsive: true, displaylogo: false, displayModeBar: touch ? false : 'hover', doubleClick: 'reset'});
 
@@ -338,7 +349,7 @@ function drawLegend() {
   };
   D.samples.forEach(({name, label}, i) => {
     if (!isVisible(name)) return;
-    add(COLORS[i % COLORS.length], picks[i] ? `${label}, excited at ${picks[i].excitation.toFixed(1)} nm`
+    add(COLORS[i % COLORS.length], picks[i] ? `${label}, laser set to ${picks[i].excitation.toFixed(1)} nm`
                                             : `${label}: no spectrum near ${pickedNm().toFixed(1)} nm`);
   });
   add(GREY, 'other excitation wavelengths');

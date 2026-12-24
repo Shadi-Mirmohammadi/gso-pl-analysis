@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from build_viewer import load_folder, parse_name, render_page, subtract_dark
-from make_example import write_files
+from build_viewer import HEADER_ROWS, load_folder, parse_name, read_columns, render_page, subtract_dark
+from make_example import write_files, write_spectrum
 
 REPO = Path(__file__).parent
 
@@ -68,6 +68,23 @@ def test_page_contains_the_synthetic_curves(tmp_path):
     ]
     assert (data["trans_nm"][0], data["trans_percent"][0]) == (225, 12.5)
     assert (data["trans_nm"][-1], data["trans_percent"][-1]) == (320, 60)
+
+
+def test_rows_are_sorted_and_gaps_are_left_out(tmp_path):
+    write_spectrum(tmp_path / "reversed.xlsx", [500, 400, 300], [5, None, 3])
+    nm, counts = read_columns(tmp_path / "reversed.xlsx", HEADER_ROWS)
+    assert (nm.tolist(), counts.tolist()) == ([300, 500], [3, 5])
+
+
+def test_empty_and_repeated_spectra_are_left_out(tmp_path, capsys):
+    write_files(tmp_path)
+    expected = load_folder(tmp_path)
+    shutil.copy(tmp_path / "dark.xlsx", tmp_path / "Synthetic B 280 nm.xlsx")                 # nothing above the dark level
+    shutil.copy(tmp_path / "Synthetic B 270 nm.xlsx", tmp_path / "Synthetic B 270nm.xlsx")    # the same spectrum again
+    assert load_folder(tmp_path) == expected
+    printed = capsys.readouterr().out
+    assert "Skipped Synthetic B 280 nm.xlsx: zero everywhere" in printed
+    assert "Synthetic B at 270 nm is there already" in printed
 
 
 def test_published_page_matches_the_template():
